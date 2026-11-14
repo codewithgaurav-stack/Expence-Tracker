@@ -2,8 +2,10 @@ import React, { createContext, useState, useContext } from 'react';
 
 const AuthContext = createContext();
 
-// Live Render Backend URL
-const API_URL = 'https://expence-tracker-1-kfn1.onrender.com';
+// Automatically switches between Localhost and Live Render Backend
+const API_URL = window.location.hostname === 'localhost' 
+  ? 'http://localhost:5000' 
+  : 'https://expence-tracker-1-kfn1.onrender.com';
 
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(() => {
