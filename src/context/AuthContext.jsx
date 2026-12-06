@@ -10,6 +10,7 @@ const API_URL = isLocalHost
   ? 'http://localhost:5000'
   : 'https://onrender.com';
 
+
 async function safeJsonResponse(response) {
   const text = await response.text();
   if (!text) return {};
