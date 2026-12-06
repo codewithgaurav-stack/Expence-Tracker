@@ -7,8 +7,8 @@ const isLocalHost =
   window.location.hostname === '127.0.0.1';
 
 const API_URL = isLocalHost
-  ? 'https://onrender.com'
-  : 'https://expence-tracker-1-kfn1.onrender.com';
+  ? 'http://localhost:5000'
+  : 'https://onrender.com';
 
 async function safeJsonResponse(response) {
   const text = await response.text();

@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'https://onrender.com', // Agar tumhara backend port 5000 par chal raha hai
+        target: 'http://localhost:5000',
         changeOrigin: true,
         secure: false,
       }
