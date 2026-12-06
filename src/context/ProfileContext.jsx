@@ -1,37 +1,82 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { createContext, useState, useContext, useEffect, useCallback, useMemo } from 'react';
+import { useAuth } from './AuthContext';
 
-const ProfileContext = createContext();
+const ProfileContext = createContext(null);
+
+const DEFAULT_PROFILE = {
+  name: 'Gaurav Kumar',
+  email: 'gaurav.kumar@example.com',
+  phone: '+91 98765 43210',
+  location: 'Araria, Bihar, India',
+  occupation: 'Computer Science Engineering Student & Developer',
+  bio: 'Building responsive web applications and managing personal finances efficiently.',
+  plan: 'Free Plan',
+  avatar: ''
+};
+
+function safeParseJSON(rawValue, fallback) {
+  if (!rawValue) return fallback;
+  try {
+    const parsed = JSON.parse(rawValue);
+    return parsed && typeof parsed === 'object' ? { ...fallback, ...parsed } : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 export const ProfileProvider = ({ children }) => {
-  // 1. LocalStorage se profile load karna (agar pehle se saved hai toh wahi aayegi)
+  const { currentUser } = useAuth();
+
+  const userEmail =
+    typeof currentUser === 'object' && currentUser !== null
+      ? currentUser.email
+      : currentUser;
+  const userKey = userEmail || 'default';
+  const storageKey = `tracker_profile_${userKey}`;
+
   const [profile, setProfile] = useState(() => {
-    const savedProfile = localStorage.getItem('tracker_profile');
-    return savedProfile ? JSON.parse(savedProfile) : {
-      name: 'Gaurav Kumar',
-      email: 'gaurav.kumar@example.com',
-      phone: '+91 98765 43210',
-      location: 'Araria, Bihar, India',
-      occupation: 'Computer Science Engineering Student & Developer',
-      bio: 'Building responsive web applications and managing personal finances efficiently.',
-      plan: 'Free Plan',
-      avatar: '' // Profile photo URL ke liye
-    };
+    const saved = localStorage.getItem(storageKey) || localStorage.getItem('tracker_profile');
+    return safeParseJSON(saved, DEFAULT_PROFILE);
   });
 
-  // 2. Profile change hone par automatic localStorage mein save karna
+  // Reload profile when active user changes
   useEffect(() => {
-    localStorage.setItem('tracker_profile', JSON.stringify(profile));
-  }, [profile]);
+    const saved = localStorage.getItem(storageKey);
+    setProfile(safeParseJSON(saved, DEFAULT_PROFILE));
+  }, [storageKey]);
 
-  const updateProfile = (newProfile) => {
-    setProfile(newProfile);
-  };
+  // Save profile safely to user-scoped localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(profile));
+    } catch (err) {
+      console.warn('Failed to save profile to localStorage:', err);
+    }
+  }, [profile, storageKey]);
+
+  const updateProfile = useCallback((newProfile) => {
+    setProfile((prev) => ({
+      ...prev,
+      ...(typeof newProfile === 'function' ? newProfile(prev) : newProfile)
+    }));
+  }, []);
+
+  const value = useMemo(
+    () => ({ profile, updateProfile }),
+    [profile, updateProfile]
+  );
 
   return (
-    <ProfileContext.Provider value={{ profile, updateProfile }}>
+    <ProfileContext.Provider value={value}>
       {children}
     </ProfileContext.Provider>
   );
 };
 
-export const useProfile = () => useContext(ProfileContext);
+export const useProfile = () => {
+  const context = useContext(ProfileContext);
+  if (!context) {
+    throw new Error('useProfile must be used within a ProfileProvider');
+  }
+  return context;
+};

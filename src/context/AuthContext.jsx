@@ -1,11 +1,24 @@
 import React, { createContext, useState, useContext } from 'react';
 
-const AuthContext = createContext();
+const AuthContext = createContext(null);
 
-// Automatically switches between Localhost and Live Render Backend
-const API_URL = window.location.hostname === 'localhost' 
-  ? 'http://localhost:5000' 
+const isLocalHost =
+  window.location.hostname === 'localhost' ||
+  window.location.hostname === '127.0.0.1';
+
+const API_URL = isLocalHost
+  ? 'http://localhost:5000'
   : 'https://expence-tracker-1-kfn1.onrender.com';
+
+async function safeJsonResponse(response) {
+  const text = await response.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { success: false, message: 'Invalid server response. Please try again.' };
+  }
+}
 
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(() => {
@@ -13,172 +26,177 @@ export const AuthProvider = ({ children }) => {
     if (!savedUser) return null;
     try {
       return JSON.parse(savedUser);
-    } catch (e) {
+    } catch {
       return savedUser;
     }
   });
+
   const [authError, setAuthError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const [isOtpStep, setIsOtpStep] = useState(false);
 
   // Forgot Password States
   const [isForgotStep, setIsForgotStep] = useState(false);
   const [forgotOtpSent, setForgotOtpSent] = useState(false);
 
-  const isAuthenticated = !!currentUser;
+  const isAuthenticated = Boolean(currentUser);
+
+  const postRequest = async (endpoint, payload, fallbackError) => {
+    setAuthError('');
+    setIsLoading(true);
+    try {
+      const response = await fetch(`${API_URL}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await safeJsonResponse(response);
+
+      if (!response.ok || !data.success) {
+        setAuthError(data.message || fallbackError);
+        return { ok: false, data };
+      }
+
+      return { ok: true, data };
+    } catch {
+      setAuthError(fallbackError);
+      return { ok: false, data: null };
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // 1. Send OTP for Registration
   const sendOtp = async (name, email, password) => {
-    setAuthError('');
-    try {
-      const response = await fetch(`${API_URL}/api/send-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
-      });
-      const data = await response.json();
-
-      if (data.success) {
-        setIsOtpStep(true);
-        return true;
-      } else {
-        setAuthError(data.message);
-        return false;
-      }
-    } catch (err) {
-      setAuthError('Server connection failed. Make sure backend is running.');
-      return false;
+    const result = await postRequest(
+      '/api/send-otp',
+      { email: (email || '').trim().toLowerCase() },
+      'Server connection failed. Make sure backend is running.'
+    );
+    if (result.ok) {
+      setIsOtpStep(true);
+      return true;
     }
+    return false;
   };
 
   // 2. Verify OTP & Complete Registration
   const verifyAndRegister = async (name, email, password, otp) => {
-    setAuthError('');
-    try {
-      const response = await fetch(`${API_URL}/api/verify-and-register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, otp })
-      });
-      const data = await response.json();
+    const result = await postRequest(
+      '/api/verify-and-register',
+      {
+        name: (name || '').trim(),
+        email: (email || '').trim().toLowerCase(),
+        password,
+        otp: (otp || '').trim()
+      },
+      'Registration failed. Please verify your OTP and try again.'
+    );
 
-      if (data.success) {
-        localStorage.setItem('tracker_current_user', JSON.stringify(data.user));
-        setCurrentUser(data.user);
-        return true;
-      } else {
-        setAuthError(data.message);
-        return false;
-      }
-    } catch (err) {
-      setAuthError('Registration failed due to network error.');
-      return false;
+    if (result.ok && result.data?.user) {
+      localStorage.setItem('tracker_current_user', JSON.stringify(result.data.user));
+      setCurrentUser(result.data.user);
+      setIsOtpStep(false);
+      return true;
     }
+    return false;
   };
 
   // 3. Login
   const login = async (email, password) => {
-    setAuthError('');
-    try {
-      const response = await fetch(`${API_URL}/api/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-      const data = await response.json();
+    const result = await postRequest(
+      '/api/login',
+      {
+        email: (email || '').trim().toLowerCase(),
+        password
+      },
+      'Login failed. Check your credentials or server connection.'
+    );
 
-      if (data.success) {
-        localStorage.setItem('tracker_current_user', JSON.stringify(data.user));
-        setCurrentUser(data.user);
-        return true;
-      } else {
-        setAuthError(data.message);
-        return false;
-      }
-    } catch (err) {
-      setAuthError('Login failed. Check server connection.');
-      return false;
+    if (result.ok && result.data?.user) {
+      localStorage.setItem('tracker_current_user', JSON.stringify(result.data.user));
+      setCurrentUser(result.data.user);
+      return true;
     }
+    return false;
   };
 
   // 4. Request Forgot Password OTP
   const requestPasswordReset = async (email) => {
-    setAuthError('');
-    try {
-      const response = await fetch(`${API_URL}/api/forgot-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
-      });
-      const data = await response.json();
+    const result = await postRequest(
+      '/api/forgot-password',
+      { email: (email || '').trim().toLowerCase() },
+      'Network error during password reset request.'
+    );
 
-      if (data.success) {
-        setForgotOtpSent(true);
-        return true;
-      } else {
-        setAuthError(data.message);
-        return false;
-      }
-    } catch (err) {
-      setAuthError('Network error during password reset request.');
-      return false;
+    if (result.ok) {
+      setForgotOtpSent(true);
+      return true;
     }
+    return false;
   };
 
   // 5. Confirm Reset Password with OTP
   const confirmPasswordReset = async (email, otp, newPassword) => {
-    setAuthError('');
-    try {
-      const response = await fetch(`${API_URL}/api/reset-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, otp, newPassword })
-      });
-      const data = await response.json();
+    const result = await postRequest(
+      '/api/reset-password',
+      {
+        email: (email || '').trim().toLowerCase(),
+        otp: (otp || '').trim(),
+        newPassword
+      },
+      'Failed to reset password.'
+    );
 
-      if (data.success) {
-        setIsForgotStep(false);
-        setForgotOtpSent(false);
-        return true;
-      } else {
-        setAuthError(data.message);
-        return false;
-      }
-    } catch (err) {
-      setAuthError('Failed to reset password.');
-      return false;
+    if (result.ok) {
+      setIsForgotStep(false);
+      setForgotOtpSent(false);
+      return true;
     }
+    return false;
   };
 
   const logout = () => {
     localStorage.removeItem('tracker_current_user');
     setCurrentUser(null);
+    setAuthError('');
     setIsOtpStep(false);
     setIsForgotStep(false);
     setForgotOtpSent(false);
   };
 
   return (
-    <AuthContext.Provider value={{ 
-      isAuthenticated, 
-      currentUser, 
-      authError, 
-      setAuthError, 
-      isOtpStep, 
-      setIsOtpStep, 
-      isForgotStep, 
-      setIsForgotStep, 
-      forgotOtpSent, 
-      setForgotOtpSent, 
-      sendOtp, 
-      verifyAndRegister, 
-      login, 
-      requestPasswordReset, 
-      confirmPasswordReset, 
-      logout 
-    }}>
+    <AuthContext.Provider
+      value={{
+        isAuthenticated,
+        currentUser,
+        authError,
+        setAuthError,
+        isLoading,
+        isOtpStep,
+        setIsOtpStep,
+        isForgotStep,
+        setIsForgotStep,
+        forgotOtpSent,
+        setForgotOtpSent,
+        sendOtp,
+        verifyAndRegister,
+        login,
+        requestPasswordReset,
+        confirmPasswordReset,
+        logout
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
 };
 
-export const useAuth = () => useContext(AuthContext);
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};

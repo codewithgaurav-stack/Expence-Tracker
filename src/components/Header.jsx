@@ -13,7 +13,7 @@ function Header({ toggleSidebar, setActiveView, searchTerm, setSearchTerm }) {
 
   const unreadCount = notifications.filter(n => !n.read).length;
   
-  const initials = profile.name
+  const initials = profile?.name
     ? profile.name
         .split(' ')
         .filter(Boolean)
@@ -209,38 +209,32 @@ function Header({ toggleSidebar, setActiveView, searchTerm, setSearchTerm }) {
             gap: '10px', 
             cursor: 'pointer',
             backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.05)' : '#f1f5f9',
-            padding: '4px 10px',
+            padding: '6px 12px',
             borderRadius: '20px',
-            border: isDarkMode ? '1px solid #334155' : '1px solid #cbd5e1'
+            border: isDarkMode ? '1px solid #334155' : '1px solid #e2e8f0'
           }}
+          title="View Profile"
         >
           <div style={{
-            width: '30px',
-            height: '30px',
+            width: '28px',
+            height: '28px',
             borderRadius: '50%',
-            overflow: 'hidden',
-            background: 'linear-gradient(135deg, #3b82f6 0%, #a855f7 100%)',
+            backgroundColor: '#2563eb',
             color: '#ffffff',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontWeight: 'bold',
             fontSize: '12px',
-            flexShrink: 0
+            fontWeight: 'bold'
           }}>
-            {profile.avatar ? (
-              <img src={profile.avatar} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            ) : (
-              initials || 'GK'
-            )}
+            {initials}
           </div>
-          <span style={{ fontSize: '14px', fontWeight: '500', color: isDarkMode ? '#f8fafc' : '#0f172a' }}>
-            {profile.name}
+          <span style={{ fontSize: '13px', fontWeight: '600', color: isDarkMode ? '#f8fafc' : '#0f172a' }}>
+            {profile?.name || 'Gaurav Kumar'}
           </span>
         </div>
 
       </div>
-
     </header>
   );
 }

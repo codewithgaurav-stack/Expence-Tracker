@@ -1,33 +1,55 @@
-/*  ...    Header  .... */
-*{
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-html,body,#root{
-    width: 100%;
-    height: 100vh;
-    overflow-x: hidden;
-    background-color: #0f172a
+/* ==================== GLOBAL RESET ==================== */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
-/*  ...   -------  Sidebar ------- .... */
-
-.Logo-container img{
-    width: 30px;
-    height: 30px;
-    object-fit: contain;
-    margin-left: 0px;
+:root {
+  --bg-app: #0f172a;
+  --text-app: #ffffff;
 }
 
+html[data-theme="light"],
+body[data-theme="light"] {
+  --bg-app: #f8fafc;
+  --text-app: #0f172a;
+}
 
-/*  ...  Sidebarhead  .... */
-/*  ... Sidebarnav   .... */
-/*  ... SidebarFoot   .... */
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-color: var(--bg-app);
+  color: var(--text-app);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
 
+/* ==================== HEADER ==================== */
 
-/*  ...    Main Content  .... */
-/*  ...    Footer  .... */
-/*  ...    .... */
-/*  ...    .... */
-/*  ...    .... */
+/* ==================== SIDEBAR ==================== */
+.sidebar-head {
+  width: 100%;
+}
+
+.Logo-container {
+  display: flex;
+  align-items: center;
+}
+
+.Logo-container img,
+.sidebar-logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  margin-left: 0;
+  border-radius: 6px;
+}
+
+/* ==================== MAIN CONTENT ==================== */
+
+/* ==================== FOOTER ==================== */
