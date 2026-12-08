@@ -54,6 +54,11 @@ function LandingPage() {
     resetTransientFields();
   };
 
+  const handleOtpChange = (e) => {
+    const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 4);
+    setOtp(digitsOnly);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isLoading) return;
@@ -319,7 +324,7 @@ function LandingPage() {
                         inputMode="numeric"
                         placeholder="1234"
                         value={otp}
-                        onChange={(e) => setOtp(e.target.value)}
+                        onChange={handleOtpChange}
                         required
                         maxLength={4}
                         style={{
@@ -474,7 +479,7 @@ function LandingPage() {
                       inputMode="numeric"
                       placeholder="1234"
                       value={otp}
-                      onChange={(e) => setOtp(e.target.value)}
+                      onChange={handleOtpChange}
                       required
                       maxLength={4}
                       style={{
@@ -485,6 +490,25 @@ function LandingPage() {
                         letterSpacing: '4px'
                       }}
                     />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsOtpStep(false);
+                        setOtp('');
+                        setAuthError('');
+                      }}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: 0,
+                        fontSize: '12px',
+                        color: '#3b82f6',
+                        cursor: 'pointer',
+                        alignSelf: 'flex-start'
+                      }}
+                    >
+                      Change Email / Details
+                    </button>
                   </div>
                 )}
 

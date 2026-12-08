@@ -3,30 +3,39 @@ import { FaTimes, FaPlusCircle } from 'react-icons/fa';
 import { useTransactions } from '../context/TransactionContext';
 import { useTheme } from '../context/ThemeContext';
 
+const INITIAL_FORM_STATE = {
+  title: '',
+  amount: '',
+  type: 'expense',
+  category: 'Food & Dining',
+  source: 'HDFC Bank Account'
+};
+
 function AddTransactionModel({ isOpen, onClose }) {
   const { addTransaction } = useTransactions();
   const { isDarkMode } = useTheme();
 
-  const [formData, setFormData] = useState({
-    title: '',
-    amount: '',
-    type: 'expense',
-    category: 'Food & Dining',
-    source: 'HDFC Bank Account'
-  });
+  const [formData, setFormData] = useState(INITIAL_FORM_STATE);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!formData.title || !formData.amount) {
-      alert('Kripya title aur amount bharein!');
+    const trimmedTitle = formData.title.trim();
+    const numericAmount = Number(formData.amount);
+
+    if (!trimmedTitle || !Number.isFinite(numericAmount) || numericAmount <= 0) {
+      alert('Kripya valid title aur 0 se bada amount bharein!');
       return;
     }
 
-    addTransaction(formData);
-    setFormData({ title: '', amount: '', type: 'expense', category: 'Food & Dining', source: 'HDFC Bank Account' });
-    onClose();
+    addTransaction({
+      ...formData,
+      title: trimmedTitle,
+      amount: numericAmount
+    });
+    setFormData(INITIAL_FORM_STATE);
+    onClose?.();
   };
 
   const inputStyle = {
@@ -69,7 +78,11 @@ function AddTransactionModel({ isOpen, onClose }) {
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold' }}>Add New Transaction</h3>
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: '16px', cursor: 'pointer' }}>
+          <button
+            type="button"
+            onClick={() => onClose?.()}
+            style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: '16px', cursor: 'pointer' }}
+          >
             <FaTimes />
           </button>
         </div>
@@ -77,8 +90,8 @@ function AddTransactionModel({ isOpen, onClose }) {
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <label style={{ fontSize: '13px', color: '#94a3b8' }}>Transaction Type</label>
-            <select 
-              value={formData.type} 
+            <select
+              value={formData.type}
               onChange={(e) => setFormData({ ...formData, type: e.target.value })}
               style={inputStyle}
             >
@@ -89,10 +102,10 @@ function AddTransactionModel({ isOpen, onClose }) {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <label style={{ fontSize: '13px', color: '#94a3b8' }}>Title / Description</label>
-            <input 
-              type="text" 
-              placeholder="e.g. Swiggy, Groceries, Salary" 
-              value={formData.title} 
+            <input
+              type="text"
+              placeholder="e.g. Swiggy, Groceries, Salary"
+              value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               style={inputStyle}
             />
@@ -100,10 +113,10 @@ function AddTransactionModel({ isOpen, onClose }) {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <label style={{ fontSize: '13px', color: '#94a3b8' }}>Amount (₹)</label>
-            <input 
-              type="number" 
-              placeholder="0.00" 
-              value={formData.amount} 
+            <input
+              type="number"
+              placeholder="0.00"
+              value={formData.amount}
               onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
               style={inputStyle}
             />
@@ -111,8 +124,8 @@ function AddTransactionModel({ isOpen, onClose }) {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <label style={{ fontSize: '13px', color: '#94a3b8' }}>Category</label>
-            <select 
-              value={formData.category} 
+            <select
+              value={formData.category}
               onChange={(e) => setFormData({ ...formData, category: e.target.value })}
               style={inputStyle}
             >
@@ -124,7 +137,7 @@ function AddTransactionModel({ isOpen, onClose }) {
             </select>
           </div>
 
-          <button 
+          <button
             type="submit"
             style={{
               backgroundColor: '#2563eb',

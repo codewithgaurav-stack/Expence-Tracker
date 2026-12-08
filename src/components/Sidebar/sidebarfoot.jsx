@@ -1,12 +1,17 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useProfile } from '../../context/ProfileContext';
 import { useTheme } from '../../context/ThemeContext';
 
 function SidebarFoot({ setActiveView, activeView }) {
   const { profile } = useProfile();
   const { isDarkMode } = useTheme();
+  const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
 
   const safeProfile = profile || {};
+
+  useEffect(() => {
+    setAvatarLoadFailed(false);
+  }, [safeProfile.avatar]);
 
   const initials = useMemo(() => {
     const trimmedName = (safeProfile.name || '').trim();
@@ -23,6 +28,7 @@ function SidebarFoot({ setActiveView, activeView }) {
 
   const isSettingsActive = activeView === 'settings';
   const isProfileActive = activeView === 'profile';
+  const showAvatarImage = Boolean(safeProfile.avatar) && !avatarLoadFailed;
 
   return (
     <div
@@ -113,10 +119,11 @@ function SidebarFoot({ setActiveView, activeView }) {
             flexShrink: 0
           }}
         >
-          {safeProfile.avatar ? (
+          {showAvatarImage ? (
             <img
               src={safeProfile.avatar}
               alt="Profile"
+              onError={() => setAvatarLoadFailed(true)}
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
           ) : (

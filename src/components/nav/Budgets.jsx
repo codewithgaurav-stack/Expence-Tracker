@@ -55,7 +55,8 @@ function Budgets() {
     e.preventDefault();
     const trimmedCategory = category.trim();
     const parsedAllocated = Number(allocated);
-    const parsedSpent = Math.max(0, Number(spent) || 0);
+    const rawSpent = Number(spent);
+    const parsedSpent = Math.max(0, Number.isNaN(rawSpent) ? 0 : rawSpent);
 
     if (!trimmedCategory || Number.isNaN(parsedAllocated) || parsedAllocated <= 0) {
       return;

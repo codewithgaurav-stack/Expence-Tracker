@@ -2,14 +2,31 @@ import React, { createContext, useState, useContext } from 'react';
 
 const AuthContext = createContext(null);
 
-const isLocalHost =
-  window.location.hostname === 'localhost' ||
-  window.location.hostname === '127.0.0.1';
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
-const API_URL = isLocalHost
-  ? 'http://localhost:5000'
-  : 'https://onrender.com';
+function readStorage(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
 
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage quota or privacy mode errors
+  }
+}
+
+function removeStorage(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 async function safeJsonResponse(response) {
   const text = await response.text();
@@ -23,7 +40,7 @@ async function safeJsonResponse(response) {
 
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(() => {
-    const savedUser = localStorage.getItem('tracker_current_user');
+    const savedUser = readStorage('tracker_current_user');
     if (!savedUser) return null;
     try {
       return JSON.parse(savedUser);
@@ -41,6 +58,16 @@ export const AuthProvider = ({ children }) => {
   const [forgotOtpSent, setForgotOtpSent] = useState(false);
 
   const isAuthenticated = Boolean(currentUser);
+
+  const persistSession = (data) => {
+    if (data?.user) {
+      writeStorage('tracker_current_user', JSON.stringify(data.user));
+      setCurrentUser(data.user);
+    }
+    if (data?.token) {
+      writeStorage('tracker_auth_token', data.token);
+    }
+  };
 
   const postRequest = async (endpoint, payload, fallbackError) => {
     setAuthError('');
@@ -69,7 +96,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   // 1. Send OTP for Registration
-  const sendOtp = async (name, email, password) => {
+  const sendOtp = async (_name, email, _password) => {
     const result = await postRequest(
       '/api/send-otp',
       { email: (email || '').trim().toLowerCase() },
@@ -96,8 +123,7 @@ export const AuthProvider = ({ children }) => {
     );
 
     if (result.ok && result.data?.user) {
-      localStorage.setItem('tracker_current_user', JSON.stringify(result.data.user));
-      setCurrentUser(result.data.user);
+      persistSession(result.data);
       setIsOtpStep(false);
       return true;
     }
@@ -116,8 +142,7 @@ export const AuthProvider = ({ children }) => {
     );
 
     if (result.ok && result.data?.user) {
-      localStorage.setItem('tracker_current_user', JSON.stringify(result.data.user));
-      setCurrentUser(result.data.user);
+      persistSession(result.data);
       return true;
     }
     return false;
@@ -159,7 +184,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('tracker_current_user');
+    removeStorage('tracker_current_user');
+    removeStorage('tracker_auth_token');
     setCurrentUser(null);
     setAuthError('');
     setIsOtpStep(false);

@@ -57,6 +57,7 @@ function Profile() {
 
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     setErrorMessage('');

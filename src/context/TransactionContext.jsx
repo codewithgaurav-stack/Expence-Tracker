@@ -53,6 +53,14 @@ const INITIAL_ACCOUNTS = [
   { id: 5, name: 'Physical Cash', type: 'Cash in Hand', accountNo: 'Wallet Cash', balance: 2800.0 }
 ];
 
+function safeGetItem(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 function safeParseJSON(rawValue, fallback) {
   if (!rawValue) return fallback;
   try {
@@ -101,38 +109,38 @@ export const TransactionProvider = ({ children }) => {
 
   const [transactions, setTransactions] = useState(() => {
     const saved =
-      localStorage.getItem(`tracker_transactions_${userKey}`) ||
-      localStorage.getItem('tracker_transactions');
+      safeGetItem(`tracker_transactions_${userKey}`) ||
+      safeGetItem('tracker_transactions');
     return safeParseJSON(saved, INITIAL_TRANSACTIONS);
   });
 
   const [categories, setCategories] = useState(() => {
     const saved =
-      localStorage.getItem(`tracker_categories_${userKey}`) ||
-      localStorage.getItem('tracker_categories');
+      safeGetItem(`tracker_categories_${userKey}`) ||
+      safeGetItem('tracker_categories');
     return safeParseJSON(saved, INITIAL_CATEGORIES);
   });
 
   const [budgets, setBudgets] = useState(() => {
     const saved =
-      localStorage.getItem(`tracker_budgets_${userKey}`) ||
-      localStorage.getItem('tracker_budgets');
+      safeGetItem(`tracker_budgets_${userKey}`) ||
+      safeGetItem('tracker_budgets');
     return safeParseJSON(saved, INITIAL_BUDGETS);
   });
 
   const [accounts, setAccounts] = useState(() => {
     const saved =
-      localStorage.getItem(`tracker_accounts_${userKey}`) ||
-      localStorage.getItem('tracker_accounts');
+      safeGetItem(`tracker_accounts_${userKey}`) ||
+      safeGetItem('tracker_accounts');
     return safeParseJSON(saved, INITIAL_ACCOUNTS);
   });
 
   // Reload user-scoped state when active user changes
   useEffect(() => {
-    setTransactions(safeParseJSON(localStorage.getItem(keys.transactions), INITIAL_TRANSACTIONS));
-    setCategories(safeParseJSON(localStorage.getItem(keys.categories), INITIAL_CATEGORIES));
-    setBudgets(safeParseJSON(localStorage.getItem(keys.budgets), INITIAL_BUDGETS));
-    setAccounts(safeParseJSON(localStorage.getItem(keys.accounts), INITIAL_ACCOUNTS));
+    setTransactions(safeParseJSON(safeGetItem(keys.transactions), INITIAL_TRANSACTIONS));
+    setCategories(safeParseJSON(safeGetItem(keys.categories), INITIAL_CATEGORIES));
+    setBudgets(safeParseJSON(safeGetItem(keys.budgets), INITIAL_BUDGETS));
+    setAccounts(safeParseJSON(safeGetItem(keys.accounts), INITIAL_ACCOUNTS));
   }, [keys]);
 
   // Persist changes safely
@@ -204,13 +212,15 @@ export const TransactionProvider = ({ children }) => {
       const target = prev.find((t) => t.id === id);
       if (target && target.type === 'expense' && target.category) {
         const amt = Number(target.amount) || 0;
-        setBudgets((bPrev) =>
-          bPrev.map((b) =>
-            b.category === target.category
-              ? { ...b, spent: Math.max(0, (Number(b.spent) || 0) - amt) }
-              : b
-          )
-        );
+        queueMicrotask(() => {
+          setBudgets((bPrev) =>
+            bPrev.map((b) =>
+              b.category === target.category
+                ? { ...b, spent: Math.max(0, (Number(b.spent) || 0) - amt) }
+                : b
+            )
+          );
+        });
       }
       return prev.filter((t) => t.id !== id);
     });

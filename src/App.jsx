@@ -148,7 +148,7 @@ function AppContent() {
               minHeight: 0
             }}
           >
-            <SidebarHead onAddTransaction={() => setIsModalOpen(true)} />
+            <SidebarHead toggleSidebar={toggleSidebar} />
             <SidebarNav
               setActiveView={handleSelectView}
               activeView={activeView}
@@ -192,7 +192,7 @@ function RootApp() {
     return <LandingPage />;
   }
 
-  return <AppContent />;
+  return <AppContent key="authenticated-app" />;
 }
 
 function App() {

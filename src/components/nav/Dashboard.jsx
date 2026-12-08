@@ -9,6 +9,10 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { useTransactions } from '../../context/TransactionContext';
 
+function normalizeType(rawType) {
+  return typeof rawType === 'string' ? rawType.trim().toLowerCase() : '';
+}
+
 function parseValidDate(rawDate) {
   if (!rawDate) return null;
   const parsed = new Date(rawDate);
@@ -19,7 +23,7 @@ function isWithinLast7Days(rawDate) {
   const parsed = parseValidDate(rawDate);
   if (!parsed) return false;
   const now = new Date();
-  const sevenDaysAgo = new Date();
+  const sevenDaysAgo = new Date(now);
   sevenDaysAgo.setDate(now.getDate() - 7);
   return parsed >= sevenDaysAgo && parsed <= now;
 }
@@ -33,7 +37,7 @@ function isInCurrentMonth(rawDate) {
 
 function sumByType(list, type) {
   return list
-    .filter((t) => t.type === type)
+    .filter((t) => normalizeType(t.type) === type)
     .reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
 }
 
@@ -71,7 +75,7 @@ function Dashboard() {
     const recent = transactions.slice(0, 3);
 
     const categoryTotals = transactions
-      .filter((t) => t.type === 'expense')
+      .filter((t) => normalizeType(t.type) === 'expense')
       .reduce((acc, curr) => {
         const catName = curr.category || 'Uncategorized';
         acc[catName] = (acc[catName] || 0) + (Number(curr.amount) || 0);
@@ -355,39 +359,42 @@ function Dashboard() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {recentTransactions.length > 0 ? (
-              recentTransactions.map((item, index) => (
-                <div
-                  key={item.id || index}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    borderBottom:
-                      index !== recentTransactions.length - 1
-                        ? isDarkMode
-                          ? '1px solid #334155'
-                          : '1px solid #e2e8f0'
-                        : 'none',
-                    paddingBottom: index !== recentTransactions.length - 1 ? '10px' : '0'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <span style={{ fontSize: '20px' }}>{item.icon || (item.type === 'income' ? '💰' : '🛒')}</span>
-                    <div>
-                      <div style={{ fontSize: '14px', fontWeight: '500', color: isDarkMode ? '#ffffff' : '#0f172a' }}>
-                        {item.title}
-                      </div>
-                      <div style={{ fontSize: '11px', color: '#94a3b8' }}>
-                        {item.date} • {item.time}
+              recentTransactions.map((item, index) => {
+                const isIncome = normalizeType(item.type) === 'income';
+                return (
+                  <div
+                    key={item.id ?? item._id ?? index}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      borderBottom:
+                        index !== recentTransactions.length - 1
+                          ? isDarkMode
+                            ? '1px solid #334155'
+                            : '1px solid #e2e8f0'
+                          : 'none',
+                      paddingBottom: index !== recentTransactions.length - 1 ? '10px' : '0'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span style={{ fontSize: '20px' }}>{item.icon || (isIncome ? '💰' : '🛒')}</span>
+                      <div>
+                        <div style={{ fontSize: '14px', fontWeight: '500', color: isDarkMode ? '#ffffff' : '#0f172a' }}>
+                          {item.title}
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                          {item.date} • {item.time}
+                        </div>
                       </div>
                     </div>
+                    <strong style={{ color: isIncome ? '#22c55e' : '#ef4444', fontSize: '14px' }}>
+                      {isIncome ? '+' : '-'}₹
+                      {(Number(item.amount) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </strong>
                   </div>
-                  <strong style={{ color: item.type === 'income' ? '#22c55e' : '#ef4444', fontSize: '14px' }}>
-                    {item.type === 'income' ? '+' : '-'}₹
-                    {(Number(item.amount) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                  </strong>
-                </div>
-              ))
+                );
+              })
             ) : (
               <div style={{ textAlign: 'center', padding: '24px 0', color: '#94a3b8', fontSize: '13px' }}>
                 No recent transactions added yet. Click <strong>+ Add Transaction</strong> to get started!

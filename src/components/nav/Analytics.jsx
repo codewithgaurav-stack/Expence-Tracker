@@ -10,6 +10,10 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { useTransactions } from '../../context/TransactionContext';
 
+function normalizeType(rawType) {
+  return typeof rawType === 'string' ? rawType.trim().toLowerCase() : '';
+}
+
 function normalizeDateKey(rawDate) {
   if (!rawDate) return 'Unknown Date';
   const parsed = new Date(rawDate);
@@ -48,10 +52,10 @@ function Analytics() {
     categoryList
   } = useMemo(() => {
     const income = filteredTransactions
-      .filter((t) => t.type === 'income')
+      .filter((t) => normalizeType(t.type) === 'income')
       .reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
 
-    const expenseTxns = filteredTransactions.filter((t) => t.type === 'expense');
+    const expenseTxns = filteredTransactions.filter((t) => normalizeType(t.type) === 'expense');
     const expense = expenseTxns.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
 
     const saved = Math.max(0, income - expense);

@@ -15,6 +15,8 @@ import { useTransactions } from '../../context/TransactionContext';
 
 const ACCOUNT_TYPES = ['Bank Account', 'Credit Card', 'Digital Wallet', 'Cash in Hand'];
 
+const getAccountId = (acc) => acc?.id ?? acc?._id;
+
 function getAccountIcon(type) {
   switch (type) {
     case 'Credit Card':
@@ -235,10 +237,11 @@ function Accounts() {
         }}
       >
         {accounts.map((acc) => {
+          const accId = getAccountId(acc);
           const numericBalance = Number(acc.balance) || 0;
           return (
             <div
-              key={acc.id}
+              key={accId}
               style={{
                 backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
                 padding: '20px',
@@ -287,7 +290,7 @@ function Accounts() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => deleteAccount(acc.id)}
+                    onClick={() => deleteAccount(accId)}
                     style={{ backgroundColor: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '14px' }}
                     title="Delete Account"
                   >
@@ -521,11 +524,14 @@ function Accounts() {
                   }}
                 >
                   <option value="">Select Account</option>
-                  {accounts.map((acc) => (
-                    <option key={acc.id} value={acc.id}>
-                      {acc.name} (₹{Number(acc.balance).toLocaleString('en-IN')})
-                    </option>
-                  ))}
+                  {accounts.map((acc) => {
+                    const accId = getAccountId(acc);
+                    return (
+                      <option key={accId} value={accId}>
+                        {acc.name} (₹{Number(acc.balance).toLocaleString('en-IN')})
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
@@ -545,11 +551,14 @@ function Accounts() {
                   }}
                 >
                   <option value="">Select Account</option>
-                  {accounts.map((acc) => (
-                    <option key={acc.id} value={acc.id}>
-                      {acc.name} (₹{Number(acc.balance).toLocaleString('en-IN')})
-                    </option>
-                  ))}
+                  {accounts.map((acc) => {
+                    const accId = getAccountId(acc);
+                    return (
+                      <option key={accId} value={accId}>
+                        {acc.name} (₹{Number(acc.balance).toLocaleString('en-IN')})
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 

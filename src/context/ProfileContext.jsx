@@ -14,6 +14,14 @@ const DEFAULT_PROFILE = {
   avatar: ''
 };
 
+function safeGetItem(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 function safeParseJSON(rawValue, fallback) {
   if (!rawValue) return fallback;
   try {
@@ -35,13 +43,13 @@ export const ProfileProvider = ({ children }) => {
   const storageKey = `tracker_profile_${userKey}`;
 
   const [profile, setProfile] = useState(() => {
-    const saved = localStorage.getItem(storageKey) || localStorage.getItem('tracker_profile');
+    const saved = safeGetItem(storageKey) || safeGetItem('tracker_profile');
     return safeParseJSON(saved, DEFAULT_PROFILE);
   });
 
   // Reload profile when active user changes
   useEffect(() => {
-    const saved = localStorage.getItem(storageKey);
+    const saved = safeGetItem(storageKey);
     setProfile(safeParseJSON(saved, DEFAULT_PROFILE));
   }, [storageKey]);
 
@@ -55,10 +63,11 @@ export const ProfileProvider = ({ children }) => {
   }, [profile, storageKey]);
 
   const updateProfile = useCallback((newProfile) => {
-    setProfile((prev) => ({
-      ...prev,
-      ...(typeof newProfile === 'function' ? newProfile(prev) : newProfile)
-    }));
+    setProfile((prev) => {
+      const updates = typeof newProfile === 'function' ? newProfile(prev) : newProfile;
+      if (!updates || typeof updates !== 'object') return prev;
+      return { ...prev, ...updates };
+    });
   }, []);
 
   const value = useMemo(

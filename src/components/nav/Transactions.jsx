@@ -11,6 +11,14 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { useTransactions } from '../../context/TransactionContext';
 
+function normalizeType(rawType) {
+  return typeof rawType === 'string' ? rawType.trim().toLowerCase() : '';
+}
+
+function getTransactionId(item) {
+  return item?.id ?? item?._id;
+}
+
 function Transactions({ onOpenModal, searchTerm, setSearchTerm }) {
   const { isDarkMode } = useTheme();
   const { transactions = [], deleteTransaction } = useTransactions();
@@ -30,24 +38,22 @@ function Transactions({ onOpenModal, searchTerm, setSearchTerm }) {
       const sourceMatch = (txn.source || '').toLowerCase().includes(query);
 
       const matchesSearch = !query || titleMatch || categoryMatch || sourceMatch;
-      const matchesType = typeFilter === 'all' || txn.type === typeFilter;
+      const matchesType = typeFilter === 'all' || normalizeType(txn.type) === typeFilter;
 
       return matchesSearch && matchesType;
     });
   }, [transactions, currentSearch, typeFilter]);
 
-  const { totalIncome, totalExpense, netFlow } = useMemo(() => {
+  const { netFlow } = useMemo(() => {
     const income = transactions
-      .filter((t) => t.type === 'income')
+      .filter((t) => normalizeType(t.type) === 'income')
       .reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
 
     const expense = transactions
-      .filter((t) => t.type === 'expense')
+      .filter((t) => normalizeType(t.type) === 'expense')
       .reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
 
     return {
-      totalIncome: income,
-      totalExpense: expense,
       netFlow: income - expense
     };
   }, [transactions]);
@@ -227,13 +233,15 @@ function Transactions({ onOpenModal, searchTerm, setSearchTerm }) {
 
           <tbody>
             {filteredTransactions.length > 0 ? (
-              filteredTransactions.map((item) => {
-                const isIncome = item.type === 'income';
+              filteredTransactions.map((item, index) => {
+                const txnId = getTransactionId(item);
+                const normalized = normalizeType(item.type);
+                const isIncome = normalized === 'income';
                 const numericAmount = Number(item.amount) || 0;
 
                 return (
                   <tr
-                    key={item.id}
+                    key={txnId ?? index}
                     style={{
                       borderBottom: isDarkMode ? '1px solid #334155' : '1px solid #e2e8f0',
                       transition: 'background-color 0.2s'
@@ -298,7 +306,7 @@ function Transactions({ onOpenModal, searchTerm, setSearchTerm }) {
                         }}
                       >
                         {isIncome ? <FaArrowUp size={10} /> : <FaArrowDown size={10} />}
-                        {(item.type || 'expense').toUpperCase()}
+                        {(normalized || 'expense').toUpperCase()}
                       </span>
                     </td>
 
@@ -319,7 +327,7 @@ function Transactions({ onOpenModal, searchTerm, setSearchTerm }) {
                       <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
                         <button
                           type="button"
-                          onClick={() => deleteTransaction(item.id)}
+                          onClick={() => deleteTransaction(txnId)}
                           style={{
                             backgroundColor: 'transparent',
                             border: 'none',

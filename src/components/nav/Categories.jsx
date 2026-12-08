@@ -9,6 +9,8 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { useTransactions } from '../../context/TransactionContext';
 
+const getCategoryId = (cat) => cat?.id ?? cat?._id;
+
 function Categories() {
   const { isDarkMode } = useTheme();
   const {
@@ -214,10 +216,11 @@ function Categories() {
           }}
         >
           {filteredCategories.map((cat) => {
+            const catId = getCategoryId(cat);
             const isIncome = cat.type === 'income';
             return (
               <div
-                key={cat.id}
+                key={catId}
                 style={{
                   backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
                   padding: '20px',
@@ -266,7 +269,7 @@ function Categories() {
 
                   <button
                     type="button"
-                    onClick={() => deleteCategory(cat.id)}
+                    onClick={() => deleteCategory(catId)}
                     style={{
                       backgroundColor: 'transparent',
                       border: 'none',

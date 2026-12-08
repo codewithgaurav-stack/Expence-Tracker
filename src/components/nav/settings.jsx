@@ -30,8 +30,10 @@ function Settings() {
   const userEmail =
     typeof currentUser === 'object' && currentUser !== null
       ? currentUser.email
-      : currentUser;
-  const currentUserKey = userEmail || 'default';
+      : typeof currentUser === 'string'
+        ? currentUser
+        : '';
+  const currentUserKey = (userEmail || '').trim() || 'default';
   const settingsStorageKey = `tracker_settings_${currentUserKey}`;
 
   const [currency, setCurrency] = useState('INR');
@@ -53,7 +55,8 @@ function Settings() {
     } else {
       setTheme(isDarkMode ? 'dark' : 'light');
     }
-  }, [settingsStorageKey, isDarkMode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsStorageKey]);
 
   useEffect(() => {
     return () => {
